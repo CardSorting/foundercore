@@ -1,12 +1,16 @@
 #include "PixelCanvas.h"
 
-PixelCanvas::PixelCanvas() {
-    target = LoadRenderTexture(internalW, internalH);
-    SetTextureFilter(target.texture, TEXTURE_FILTER_POINT);
-}
+PixelCanvas::PixelCanvas() {}
 
 PixelCanvas::~PixelCanvas() {
-    UnloadRenderTexture(target);
+    if (initialized) UnloadRenderTexture(target);
+}
+
+void PixelCanvas::init() {
+    if (initialized) return;
+    target = LoadRenderTexture(internalW, internalH);
+    SetTextureFilter(target.texture, TEXTURE_FILTER_POINT);
+    initialized = true;
 }
 
 void PixelCanvas::begin() {

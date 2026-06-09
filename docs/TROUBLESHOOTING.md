@@ -58,6 +58,14 @@ cmake --build build
 
 ## Runtime issues
 
+### Segmentation fault on launch
+
+**Symptom:** `zsh: segmentation fault ./build/foundercore` immediately, often with lldb showing `EXC_BAD_ACCESS` at address `0x0`.
+
+**Cause:** raylib requires `InitWindow()` before any OpenGL resource calls (`LoadRenderTexture`, `LoadTexture`, etc.). `PixelCanvas` must call `init()` after the window is created — not in its constructor (which runs before `App::App()` body).
+
+**Fix:** Ensure you are on a build that calls `canvas.init()` right after `InitWindow()` in `App::App()`. If you fork the init order, always create the window first, then render textures.
+
 ### Black or blank window
 
 **Likely causes:**

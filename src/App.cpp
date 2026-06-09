@@ -12,6 +12,7 @@ App::App() {
     InitWindow(screenW, screenH, title.c_str());
     SetTargetFPS(60);
     SetExitKey(KEY_ESCAPE);
+    canvas.init();
 
     // Build all 10 scenes
     // ── SCENE 1: PANIC HOOK ──
