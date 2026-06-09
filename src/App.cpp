@@ -459,6 +459,9 @@ App::App() {
         packets.add(50, 35, 80, 42, 0.3f, {100,160,240,120});
         director.addScene(s);
     }
+
+    // ─── Initialize Audio Engine after all scenes are built ───
+    audio.init();
 }
 
 void App::run() {
@@ -492,12 +495,14 @@ void App::run() {
         }
     }
 
+    audio.shutdown();
     CloseWindow();
 }
 
 void App::update(float dt) {
     beat.advance(dt);
     director.update(dt);
+    audio.update(dt, director, beat);
 
     // Auto-advance scenes
     if (!director.transitioning && director.progress() > 1.0f) {
@@ -535,5 +540,9 @@ void App::handleInput() {
     if (IsKeyPressed(KEY_R)) {
         director.current = 0;
         director.timer = 0.0f;
+    }
+    // M toggles audio mute
+    if (IsKeyPressed(KEY_M)) {
+        audio.toggleMute();
     }
 }

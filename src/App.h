@@ -10,6 +10,7 @@
 #include "NodeSprite.h"
 #include "PacketFlow.h"
 #include "FrameExporter.h"
+#include "AudioEngine.h"
 #include <string>
 
 // [LAYER: CORE] — App: main loop, ties all modules together
@@ -27,6 +28,7 @@ struct App {
     NodeSprite nodes;
     PacketFlow packets;
     FrameExporter exporter;
+    AudioEngine audio;
 
     bool running = true;
     bool exportNext = false;

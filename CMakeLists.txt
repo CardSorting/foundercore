@@ -20,17 +20,20 @@ set(SOURCES
     src/NodeSprite.cpp
     src/PacketFlow.cpp
     src/FrameExporter.cpp
+    src/AudioEngine.cpp
 )
 
 add_executable(foundercore ${SOURCES})
 target_include_directories(foundercore PRIVATE src)
 target_link_libraries(foundercore raylib)
 
-# macOS: raylib needs CoreFoundation, IOKit, etc.
+# macOS: raylib needs CoreFoundation, IOKit, AudioToolbox, etc.
 if(APPLE)
     find_library(COREFOUNDATION CoreFoundation)
     find_library(IOKIT IOKit)
     find_library(COCOA Cocoa)
     find_library(OPENGL OpenGL)
-    target_link_libraries(foundercore ${COREFOUNDATION} ${IOKIT} ${COCOA} ${OPENGL})
+    find_library(AUDIOTOOLBOX AudioToolbox)
+    find_library(COREAUDIO CoreAudio)
+    target_link_libraries(foundercore ${COREFOUNDATION} ${IOKIT} ${COCOA} ${OPENGL} ${AUDIOTOOLBOX} ${COREAUDIO})
 endif()
