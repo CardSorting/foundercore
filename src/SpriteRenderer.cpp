@@ -262,27 +262,20 @@ void SpriteRenderer::drawCloudPipeline(int x1, int y, int len, const Palette& pa
 void SpriteRenderer::drawSacredTerminal(int x, int y, int w, int h, const Palette& pal,
                                        float t, float glow) {
     Color border = pal.fg();
-    // Chunky institutional frame — 3px sacred border
-    drawRect(x - 3, y - 3, w + 6, h + 6, border);
-    drawRect(x - 1, y - 1, w + 2, h + 2, {border.r, border.g, border.b, 200});
     drawRect(x, y, w, h, pal.bg());
+    drawRectOutline(x, y, w, h, border);
 
-    // Corner brackets — terminal authority
-    drawHLine(x, y, 6, border);
-    drawVLine(x, y, 6, border);
-    drawHLine(x + w - 6, y, 6, border);
-    drawVLine(x + w - 1, y, 6, border);
-    drawHLine(x, y + h - 1, 6, border);
-    drawVLine(x, y + h - 6, 6, border);
-    drawHLine(x + w - 6, y + h - 1, 6, border);
-    drawVLine(x + w - 1, y + h - 6, 6, border);
+    // Corner brackets — light terminal framing, no filled bezel
+    drawHLine(x, y, 5, border);
+    drawVLine(x, y, 5, border);
+    drawHLine(x + w - 5, y, 5, border);
+    drawVLine(x + w - 1, y, 5, border);
+    drawHLine(x, y + h - 1, 5, border);
+    drawVLine(x, y + h - 5, 5, border);
+    drawHLine(x + w - 5, y + h - 1, 5, border);
+    drawVLine(x + w - 1, y + h - 5, 5, border);
 
-    // Inner glow — inevitable, restrained
-    if (glow > 0.01f) {
-        Color bloom = {pal.accent().r, pal.accent().g, pal.accent().b,
-                       (unsigned char)(20 + glow * 35)};
-        drawRect(x + 3, y + 3, w - 6, h - 6, bloom);
-    }
+    (void)glow;
 
     // Status LEDs
     for (int i = 0; i < 3; i++)

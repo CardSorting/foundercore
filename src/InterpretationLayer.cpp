@@ -48,19 +48,6 @@ void InterpretationLayer::onSceneEnter(int sceneIndex, int fromScene) {
 }
 
 void InterpretationLayer::drawRecurringMotifs(int sceneIndex, float t, const Palette& pal) {
-    float motif = 0.15f + awakeningResonance * 0.2f + climateShift * 0.15f;
-    Color ringC = sym(pal.accent(), (unsigned char)(motif * 40));
-
-    // Recurring civilization ring — appears across scenes
-    int ringR = 72 + (int)(sinf(t * 0.3f) * 2);
-    SpriteRenderer::drawCircleOutline(80, 80, ringR, sym(ringC, (unsigned char)(motif * 25)));
-
-    // Lattice memory — institutional grid echo
-    if (sceneIndex > 2 || awakeningResonance > 0.1f) {
-        Color grid = sym(pal.dim(), (unsigned char)(8 + climateShift * 12));
-        SpriteRenderer::drawGrid(0, 0, 16, 16, 10, grid);
-    }
-
     // Awakening resonance echo — white symmetry from OpenAI
     if (awakeningResonance > 0.2f) {
         for (int i = 0; i < 4; i++) {
@@ -192,13 +179,8 @@ void InterpretationLayer::drawThresholdRupture(int cx, int cy, float strength, f
 }
 
 void InterpretationLayer::drawCapitalWeather(float t, float progress, const Palette& pal) {
-    // Gold routing floods — liquid environmental pressure
+    // Accumulation pools — localized, not full-screen floods
     Color gold = {255, 200, 50, (unsigned char)(capitalPressure * 60)};
-    for (int y = 0; y < 160; y += 8) {
-        float wave = sinf(t * 2.0f + y * 0.1f) * capitalPressure * 8.0f;
-        SpriteRenderer::drawHLine((int)wave, y, 160 - (int)fabsf(wave), gold);
-    }
-    // Accumulation pools
     for (int p = 0; p < 3; p++) {
         int px = 30 + p * 45;
         int py = 130 + (int)(sinf(t + p) * 3);

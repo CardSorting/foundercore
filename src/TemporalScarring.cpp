@@ -65,7 +65,6 @@ void TemporalScarring::onSceneEnter(int sceneIndex, int fromScene) {
             addMemoryGhost(80, 62, {230, 240, 235, 255}, 7, "CHAT");
             for (int i = 0; i < 5; i++)
                 addPhosphorGhost(20 + i * 28, 40 + (i % 3) * 8, {75, 220, 95, 255}, 0.75f);
-            addBurnMark(6, 18, 148, 94, {80, 200, 90, 255}, 0.55f);
             break;
         }
         case 8: addMemoryGhost(40, 58, {255, 200, 50, 255}, 8, "VC"); break;
@@ -92,7 +91,6 @@ void TemporalScarring::update(int sceneIndex, float progress, float dt, float sc
         if (progress > 0.25f) panicExperienced = true;
         if (progress > 0.4f && progress < 0.42f) triggerOverload(0.5f);
         if (progress > 0.6f) {
-            addBurnMark(20, 24, 112, 82, {220, 45, 50, 255}, 0.3f);
             triggerOverload(0.35f);
         }
     }
@@ -245,12 +243,7 @@ void TemporalScarring::drawBurnMarks() {
 
 void TemporalScarring::drawPremonition(int sceneIndex, float t, float progress) {
     float strength = 0.0f;
-    if (sceneIndex == 0 && progress < 0.15f) {
-        strength = 1.0f - progress / 0.15f;
-        Color flash = {200, 30, 30, (unsigned char)(12 * strength)};
-        SpriteRenderer::drawVLine(0, 0, 160, flash);
-        SpriteRenderer::drawVLine(159, 0, 160, flash);
-    } else if (sceneIndex == 4 && progress > 0.7f) {
+    if (sceneIndex == 4 && progress > 0.7f) {
         strength = (progress - 0.7f) / 0.3f;
         Color heat = {220, 50, 30, (unsigned char)(18 * strength)};
         for (int x = 0; x < 160; x += 8)
@@ -268,7 +261,6 @@ void TemporalScarring::drawPremonition(int sceneIndex, float t, float progress) 
 void TemporalScarring::applyCrtLayer(int sceneIndex, float sceneTime, float sceneProgress) {
     float globalT = (float)GetTime() + syncDrift * 10.0f;
     float drift = sinf(globalT * 0.4f) * 0.5f + 0.5f;
-    float fatigue = sinf(globalT * 0.07f) * 0.5f + 0.5f;
     float flicker = 1.0f - cartridgeFlicker * (sinf(globalT * 17.0f) * 0.5f + 0.5f);
     if (bootInconsistency > 0.1f)
         flicker *= 0.88f + bootInconsistency * 0.12f * sinf(globalT * 31.0f);
@@ -281,15 +273,6 @@ void TemporalScarring::applyCrtLayer(int sceneIndex, float sceneTime, float scen
         SpriteRenderer::drawHLine(offset, y, 160 - abs(offset), {0, 0, 0, alpha});
     }
 
-    // Phosphor persistence — ChatGPT leaves afterimages
-    float smearRate = 6.0f + phosphorPersistence * 14.0f;
-    for (int y = 3; y < 160; y += (int)(11 - phosphorPersistence * 4)) {
-        float smear = sinf(globalT * 0.6f + y * 0.05f) * 0.5f + 0.5f;
-        Color ph = {(unsigned char)(40 + (int)(chatgptScar * 20)), 60, 50,
-                    (unsigned char)(smearRate + smear * 8)};
-        SpriteRenderer::drawHLine(0, y, 160, ph);
-    }
-
     // CRT curvature warp during compute stress
     if (crtCurvature > 0.05f) {
         for (int y = 0; y < 160; y += 5) {
@@ -297,25 +280,6 @@ void TemporalScarring::applyCrtLayer(int sceneIndex, float sceneTime, float scen
             int warp = (int)(edge * edge * crtCurvature * 12.0f * (y < 80 ? -1 : 1));
             SpriteRenderer::drawHLine(warp, y, 160 - abs(warp) * 2,
                 {0, 0, 0, (unsigned char)(crtCurvature * 25)});
-        }
-    }
-
-    // Thermal haze
-    if (thermalHaze > 0.1f) {
-        for (int y = 130; y < 160; y += 3) {
-            Color haze = {220, 80, 40, (unsigned char)(thermalHaze * 18)};
-            SpriteRenderer::drawHLine((int)(sinf(globalT + y) * 2), y, 150, haze);
-        }
-    }
-
-    // RGB separation — elevated after panic + ChatGPT
-    float chroma = scanlineInstability + chatgptScar * 0.4f;
-    if (chroma > 0.15f || sceneIndex == 7 || sceneIndex == 0) {
-        unsigned char ca = (unsigned char)(8 + chroma * 18 + drift * 8);
-        for (int y = 0; y < 160; y += 5) {
-            int shift = (int)(syncDrift * 4);
-            SpriteRenderer::drawPixel(1 + shift, y, {180, 40, 40, ca});
-            SpriteRenderer::drawPixel(158 - shift, y, {40, 80, 180, ca});
         }
     }
 
@@ -345,44 +309,18 @@ void TemporalScarring::applyCrtLayer(int sceneIndex, float sceneTime, float scen
         SpriteRenderer::drawVLine(159 - i, 0, 160, {0, 0, 0, va});
     }
 
-    // Burn-in grid — deepens with wear
-    Color burn = {30, 40, 35, (unsigned char)(4 + fatigue * 5 + globalWear * 8)};
-    SpriteRenderer::drawGrid(0, 0, 16, 16, 10, burn);
-
     // Cartridge contact flicker
     if (flicker < 0.97f) {
         Color flick = {0, 0, 0, (unsigned char)((1.0f - flicker) * 50)};
         SpriteRenderer::drawRect(0, 0, 160, 160, flick);
     }
 
-    // Scene exhaustion overlay
-    float exhaust = 0.0f;
-    if (sceneIndex == 5) exhaust = 0.06f + sceneProgress * 0.12f + computeStress * 0.1f;
-    else if (sceneIndex == 8) exhaust = 0.08f + sceneProgress * 0.14f;
-    else if (sceneIndex == 9) exhaust = 0.1f + sceneProgress * 0.15f + globalWear * 0.1f;
-    else exhaust = globalWear * 0.04f + chatgptScar * 0.05f;
-    if (exhaust > 0.01f) {
-        SpriteRenderer::drawRect(0, 0, 160, 160, {20, 10, 30, (unsigned char)(exhaust * 80)});
-    }
-
-    // Signal overload — brief machine failure
+    // Signal overload — brief localized tears only (no full-screen wash)
     if (overloadAmount > 0.05f) {
         float o = overloadAmount * (overloadTimer > 0 ? 1.0f : 0.4f);
-        // CRT roll
-        int roll = (int)(sinf(globalT * 40.0f) * o * 8.0f);
-        for (int y = 0; y < 160; y += 1) {
-            Color rollC = {200, 200, 210, (unsigned char)(o * 30)};
-            SpriteRenderer::drawHLine(roll, y, 160 - abs(roll), rollC);
-        }
-        // White phosphor burst
-        if (overloadTimer > 0.15f) {
-            Color burst = {255, 255, 255, (unsigned char)(o * 60)};
-            SpriteRenderer::drawRect(0, 0, 160, 160, burst);
-        }
-        // Geometry desync — offset column tears
         for (int x = 0; x < 160; x += 13) {
-            int tear = (int)(o * 6 * sinf(globalT * 20 + x));
-            SpriteRenderer::drawVLine(x, tear, 160 - abs(tear), {255, 255, 255, (unsigned char)(o * 25)});
+            int tear = (int)(o * 4 * sinf(globalT * 20 + x));
+            SpriteRenderer::drawVLine(x, 40 + tear, 40, {200, 200, 210, (unsigned char)(o * 18)});
         }
     }
 }

@@ -65,8 +65,6 @@ void SceneDirector::draw() {
     // Memory ghosts + phosphor residue — machine haunted by prior states
     scarring.drawMemoryGhosts(timer);
     scarring.drawPhosphorResidue(timer);
-    scarring.drawBurnMarks();
-
     if (!transitioning)
         scarring.drawPremonition(current, timer, progress());
     scarring.applyCrtLayer(current, timer, progress());
