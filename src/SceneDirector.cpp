@@ -1,0 +1,99 @@
+#include "SceneDirector.h"
+#include "SpriteRenderer.h"
+#include <algorithm>
+
+SceneDirector::SceneDirector() {}
+
+void SceneDirector::addScene(Scene s) {
+    scenes.push_back(std::move(s));
+}
+
+void SceneDirector::next() {
+    if (current < (int)scenes.size() - 1) {
+        transitioning = true;
+        transTimer = 0.0f;
+        // Alternate wipe directions
+        int dir = current % 4;
+        switch (dir) {
+            case 0: transition = Transition::WIPE_RIGHT; break;
+            case 1: transition = Transition::WIPE_LEFT; break;
+            case 2: transition = Transition::WIPE_DOWN; break;
+            case 3: transition = Transition::FLASH; break;
+        }
+    }
+}
+
+void SceneDirector::update(float dt) {
+    if (transitioning) {
+        transTimer += dt;
+        if (transTimer >= transDuration) {
+            transitioning = false;
+            current = std::min(current + 1, (int)scenes.size() - 1);
+            timer = 0.0f;
+        }
+    } else {
+        timer += dt;
+        if (current < (int)scenes.size()) {
+            scenes[current].update(timer, dt);
+        }
+    }
+}
+
+void SceneDirector::draw() {
+    if (current >= (int)scenes.size()) return;
+
+    // Draw active scene
+    const auto& sc = scenes[current];
+    Palette& pal = const_cast<Palette&>(sc.palette);
+    ClearBackground(pal.bg());
+    sc.draw(timer);
+
+    // Draw transition overlay
+    if (transitioning) {
+        float p = transTimer / transDuration;
+        float wipe = 1.0f - p;
+
+        switch (transition) {
+            case Transition::WIPE_RIGHT: {
+                int edge = (int)(160.0f * wipe);
+                SpriteRenderer::drawRect(edge, 0, 160 - edge, 160, pal.bg());
+                break;
+            }
+            case Transition::WIPE_LEFT: {
+                int edge = (int)(160.0f * (1.0f - wipe));
+                SpriteRenderer::drawRect(0, 0, edge, 160, pal.bg());
+                break;
+            }
+            case Transition::WIPE_DOWN: {
+                int edge = (int)(160.0f * wipe);
+                SpriteRenderer::drawRect(0, edge, 160, 160 - edge, pal.bg());
+                break;
+            }
+            case Transition::FLASH: {
+                if (p < 0.5f) {
+                    Color flash = {255, 255, 255, (unsigned char)(255 * (p*2))};
+                    SpriteRenderer::drawRect(0, 0, 160, 160, flash);
+                }
+                break;
+            }
+            default: break;
+        }
+    }
+}
+
+const Scene& SceneDirector::active() const {
+    return scenes[current];
+}
+
+bool SceneDirector::isLast() const {
+    return current >= (int)scenes.size() - 1;
+}
+
+int SceneDirector::sceneCount() const {
+    return (int)scenes.size();
+}
+
+float SceneDirector::progress() const {
+    if (current >= (int)scenes.size()) return 1.0f;
+    return timer / scenes[current].duration;
+}

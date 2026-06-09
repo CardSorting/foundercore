@@ -1,0 +1,14 @@
+# Build output
+build/
+
+# Exported frames
+export/
+
+# Editor / OS
+.DS_Store
+*.swp
+.vscode/
+.idea/
+
+# Compile commands (optional local artifact)
+compile_commands.json
