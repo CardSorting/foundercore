@@ -21,6 +21,9 @@ set(SOURCES
     src/PacketFlow.cpp
     src/FrameExporter.cpp
     src/AudioEngine.cpp
+    src/TemporalScarring.cpp
+    src/InterpretationLayer.cpp
+    src/ArchaeologyLayer.cpp
 )
 
 add_executable(foundercore ${SOURCES})

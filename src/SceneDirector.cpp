@@ -12,7 +12,6 @@ void SceneDirector::next() {
     if (current < (int)scenes.size() - 1) {
         transitioning = true;
         transTimer = 0.0f;
-        // Alternate wipe directions
         int dir = current % 4;
         switch (dir) {
             case 0: transition = Transition::WIPE_RIGHT; break;
@@ -28,13 +27,20 @@ void SceneDirector::update(float dt) {
         transTimer += dt;
         if (transTimer >= transDuration) {
             transitioning = false;
+            int from = current;
             current = std::min(current + 1, (int)scenes.size() - 1);
             timer = 0.0f;
+            scarring.onSceneEnter(current, from);
+            interpretation.onSceneEnter(current, from);
+            archaeology.onSceneEnter(current, from);
         }
     } else {
         timer += dt;
         if (current < (int)scenes.size()) {
             scenes[current].update(timer, dt);
+            scarring.update(current, progress(), dt, timer);
+            interpretation.update(current, progress(), dt, scarring);
+            archaeology.update(current, progress(), dt, scarring, interpretation);
         }
     }
 }
@@ -42,13 +48,29 @@ void SceneDirector::update(float dt) {
 void SceneDirector::draw() {
     if (current >= (int)scenes.size()) return;
 
-    // Draw active scene
-    const auto& sc = scenes[current];
-    Palette& pal = const_cast<Palette&>(sc.palette);
-    ClearBackground(pal.bg());
+    auto& sc = scenes[current];
+    Palette originalPal = sc.palette;
+    sc.palette = scarring.fatiguePalette(originalPal);
+    ClearBackground(sc.palette.bg());
+
+    interpretation.drawRecurringMotifs(current, timer, sc.palette);
+    archaeology.drawUnderlay(current, timer, progress(), sc.palette);
+    SpriteRenderer::drawInstitutionalFrame(current, sc.palette, timer);
     sc.draw(timer);
 
-    // Draw transition overlay
+    interpretation.drawSymbolicFraming(current, timer, progress(), sc.palette);
+    archaeology.drawOverlay(current, timer, progress(), sc.palette);
+    interpretation.drawClimateLayer(current, timer, sc.palette, scarring);
+
+    // Memory ghosts + phosphor residue — machine haunted by prior states
+    scarring.drawMemoryGhosts(timer);
+    scarring.drawPhosphorResidue(timer);
+    scarring.drawBurnMarks();
+
+    if (!transitioning)
+        scarring.drawPremonition(current, timer, progress());
+    scarring.applyCrtLayer(current, timer, progress());
+
     if (transitioning) {
         float p = transTimer / transDuration;
         float wipe = 1.0f - p;
@@ -56,17 +78,17 @@ void SceneDirector::draw() {
         switch (transition) {
             case Transition::WIPE_RIGHT: {
                 int edge = (int)(160.0f * wipe);
-                SpriteRenderer::drawRect(edge, 0, 160 - edge, 160, pal.bg());
+                SpriteRenderer::drawRect(edge, 0, 160 - edge, 160, sc.palette.bg());
                 break;
             }
             case Transition::WIPE_LEFT: {
                 int edge = (int)(160.0f * (1.0f - wipe));
-                SpriteRenderer::drawRect(0, 0, edge, 160, pal.bg());
+                SpriteRenderer::drawRect(0, 0, edge, 160, sc.palette.bg());
                 break;
             }
             case Transition::WIPE_DOWN: {
                 int edge = (int)(160.0f * wipe);
-                SpriteRenderer::drawRect(0, edge, 160, 160 - edge, pal.bg());
+                SpriteRenderer::drawRect(0, edge, 160, 160 - edge, sc.palette.bg());
                 break;
             }
             case Transition::FLASH: {
@@ -79,6 +101,8 @@ void SceneDirector::draw() {
             default: break;
         }
     }
+
+    sc.palette = originalPal;
 }
 
 const Scene& SceneDirector::active() const {

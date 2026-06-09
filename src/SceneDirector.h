@@ -1,5 +1,8 @@
 #pragma once
 #include "Palette.h"
+#include "TemporalScarring.h"
+#include "InterpretationLayer.h"
+#include "ArchaeologyLayer.h"
 #include <vector>
 #include <string>
 #include <functional>
@@ -23,6 +26,9 @@ struct SceneDirector {
     float transTimer = 0.0f;
     float transDuration = 0.4f;
     bool transitioning = false;
+    TemporalScarring scarring;
+    InterpretationLayer interpretation;
+    ArchaeologyLayer archaeology;
 
     SceneDirector();
     void addScene(Scene s);
